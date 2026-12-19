@@ -4,6 +4,7 @@
 //   寄ると細かい段（6・3・1.5km）が順に出る。絵は1枚の画像に描き、色は季節と種類で画面の側で塗る
 //   （R＝葉むら・G＝幹や枝・B＝墨の輪郭・残り＝雪・実・花・壁）。種類は標高・傾き・町の濃さで決める
 // 川：標高から求めた流れ（鳥瞰.js）。墨の縁取りの上に、季節の水の色
+// 湖：66か所（湖.js）。地形の格子は 2.5km で湖を知らないので、地面の上に水の面を重ね、木と家をどける
 (function () {
   'use strict';
   const M = window.MAP3D, C = window.CHOKAN;
@@ -354,7 +355,8 @@
     }
     return (x, z) => {
       const c0 = Math.floor((x - x0) / B), r0 = Math.floor((z - z0) / B);
-      for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
+      for (const dr of [0, -1, 1]) for (const dc of [0, -1, 1]) {           // 自分の升から（たいてい、ここで見つかる）
+        const r = r0 + dr, c = c0 + dc;
         if (c < 0 || r < 0 || c >= NW || r >= NH) continue;
         for (let t = head[r * NW + c]; t >= 0; t = next[t]) {
           const a = idx[t * 3], b = idx[t * 3 + 1], d = idx[t * 3 + 2];
@@ -369,6 +371,104 @@
       return null;
     };
   }
+
+  // ---------------------------------------------------------------- 湖
+  // 升（0.5km）ごとの水の割合 0〜1。木と家をどける時も、水の面の形も、ここから取る
+  const LK = window.MIZUUMI, LC = LK ? LK.cell : 1;
+  const LAKES = (LK ? LK.lakes : []).map(([x, z, w, h, runs]) => {
+    const g = new Float32Array(w * h);
+    let i = 0;
+    for (const [, c, n] of runs.matchAll(/([A-P])([0-9]*)/g)) { const j = i + (+n || 1); g.fill((c.charCodeAt(0) - 65) / 15, i, j); i = j; }
+    return { x, z, w, h, g };
+  });
+  // 16km の升ごとに、かかる湖の一覧（木と家の点は14万。点ごとに66か所を全部見ると、開く時が重い）
+  const LB = new Map(), lb = (c, r) => c * 1000 + r;
+  for (const L of LAKES) for (let c = Math.floor(L.x / 16); c * 16 <= L.x + L.w * LC; c++) for (let r = Math.floor(L.z / 16); r * 16 <= L.z + L.h * LC; r++) LB.set(lb(c, r), [...(LB.get(lb(c, r)) || []), L]);
+  function lakeAt(x, z) {
+    const near = LB.get(lb(Math.floor(x / 16), Math.floor(z / 16)));
+    if (!near) return 0;
+    for (const L of near) {
+      const u = (x - L.x) / LC, v = (z - L.z) / LC;
+      if (u < 0 || v < 0 || u >= L.w - 1 || v >= L.h - 1) continue;
+      const c = Math.floor(u), r = Math.floor(v), a = u - c, b = v - r, o = r * L.w + c;
+      const q = (L.g[o] * (1 - a) + L.g[o + 1] * a) * (1 - b) + (L.g[o + L.w] * (1 - a) + L.g[o + L.w + 1] * a) * b;
+      if (q > 0) return q;
+    }
+    return 0;
+  }
+  // 升ごとに、割合が半分の線で四角を切る。県は升ごとに1つ（県境の湖も、浮いた県の側の升だけが一緒に浮く）。
+  // 海とつながる湖（サロマ湖・能取湖・諫早の調整池）は、2.5km の地形では入り江＝海になっている。そこは浮かない番号で、
+  // 岸の地面よりわずかに高い所に描く（海の高さちょうどだと、岸の地面が湖のふちから細くのぞいた）
+  const SEA = { y: 0.2, k: 63 };
+  function lakes(X, at) {
+    const P = [], I = [], IX = [], A = [], B = [], SE = [], LI = [], W = [], LX = [];
+    for (const L of LAKES) {
+      const gs = new Array(L.w * L.h), vi = new Int32Array(L.w * L.h).fill(-1);   // 升の角の地面（高さを探すのは重いので、角で1回だけ。角の間は角の高さから）と、角の頂点の番号
+      const g = (c, r) => gs[r * L.w + c] || (gs[r * L.w + c] = at(L.x + c * LC, L.z + r * LC) || SEA);
+      for (let r = 0; r < L.h - 1; r++) for (let c = 0; c < L.w - 1; c++) {
+        const o = r * L.w + c, v0 = L.g[o] - 0.5, v1 = L.g[o + 1] - 0.5, v2 = L.g[o + L.w + 1] - 0.5, v3 = L.g[o + L.w] - 0.5;
+        if (v0 <= 0 && v1 <= 0 && v2 <= 0 && v3 <= 0) continue;
+        const x0 = L.x + c * LC, z0 = L.z + r * LC, G = [g(c, r), g(c + 1, r), g(c + 1, r + 1), g(c, r + 1)];
+        if (v0 > 0 && v1 > 0 && v2 > 0 && v3 > 0 && G[0].k === G[1].k && G[1].k === G[2].k && G[2].k === G[3].k) {   // 湖の中ほど：隣の升と頂点を分け合う
+          const id = (j, x, z, q) => { if (vi[j] < 0) { vi[j] = P.length / 3; P.push(x, q.y, z); I.push(q.k); } return vi[j]; };
+          const a = id(o, x0, z0, G[0]), b = id(o + 1, x0 + LC, z0, G[1]), e = id(o + L.w + 1, x0 + LC, z0 + LC, G[2]), f = id(o + L.w, x0, z0 + LC, G[3]);
+          IX.push(a, e, b, a, f, e);
+          continue;
+        }
+        const v = [v0, v1, v2, v3], k = G[v.findIndex((q) => q > 0)].k;
+        const K4 = [[x0, G[0].y, z0], [x0 + LC, G[1].y, z0], [x0 + LC, G[2].y, z0 + LC], [x0, G[3].y, z0 + LC]], ring = [];
+        for (let e = 0; e < 4; e++) {
+          const f = (e + 1) % 4, a = K4[e], b = K4[f], t = v[e] / (v[e] - v[f]);
+          if (v[e] > 0) ring.push([a, 0]);
+          if ((v[e] > 0) !== (v[f] > 0)) ring.push([a.map((q, i) => q + (b[i] - q) * t), v[e] > 0 ? 1 : 2]);
+        }
+        const n0 = P.length / 3;
+        ring.forEach(([p, side], i) => {
+          P.push(...p); I.push(k);
+          if (i > 1) IX.push(n0, n0 + i, n0 + i - 1);
+          if (side !== 1) return;                     // 岸：水から出る点（1）から、次に水へ入る点（2）まで
+          const q = ring[(i + 1) % ring.length][0], n = W.length;
+          for (let e = 0; e < 4; e++) { A.push(...p); B.push(...q); SE.push(e % 2 ? 1 : -1, e < 2 ? 0 : 1); LI.push(k); W.push(0); }
+          LX.push(n, n + 2, n + 1, n + 1, n + 2, n + 3);
+        });
+      }
+    }
+    const id = new Float32Array(LI);
+    return {
+      water: X.geo([['position', new Float32Array(P), 3], ['aId', new Float32Array(I), 1]], new Uint32Array(IX)),
+      shore: X.geo([['position', new Float32Array(A), 3], ['aB', new Float32Array(B), 3], ['aSE', new Float32Array(SE), 2],
+        ['aId', id, 1], ['aIdB', id, 1], ['aW', new Float32Array(W), 1]], new Uint32Array(LX)),
+    };
+  }
+  // 湖の中を通る海岸の墨を消す（湖を海と思っている地形の、岸の線）。両側が陸の線＝県境は残す
+  function hushCoast(X, at) {
+    const a = X.G.line.attributes, A = a.position.array, B = a.aB.array, SE = a.aSE;
+    for (let v = 0; v < SE.count; v += 4) {
+      const i = v * 3, dx = B[i] - A[i], dz = B[i + 2] - A[i + 2], l = Math.hypot(dx, dz) || 1, x = A[i] + dx / 2, z = A[i + 2] + dz / 2;
+      if (lakeAt(x, z) < 0.5 || (at(x - dz / l, z + dx / l) && at(x + dz / l, z - dx / l))) continue;
+      for (let e = 0; e < 4; e++) SE.setX(v + e, 0);
+    }
+    SE.needsUpdate = true;
+  }
+  // 水の色は、県の中の湖と同じ（季節の水の色に白を少し）。手前へわずかに寄せて、でこぼこの地面に沈まないように（川の線と同じ）
+  const VS_LK = (X) => `${X.STATE}
+    uniform float uHideId, uInY; attribute float aId;
+    varying vec3 vS; varying float vDist; varying vec2 vW;
+    void main() {
+      vec4 s = stateOf(aId);
+      vec3 p = position; p.y = p.y * uInY + s.r;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); mv.xyz *= 0.999;
+      vS = s.gba; vDist = -mv.z; vW = p.xz;
+      gl_Position = abs(aId - uHideId) < 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+    }`;
+  const FS_LK = (X) => `
+    uniform sampler2D uPal; uniform float uSeason;
+    ${X.FINISH}
+    varying vec3 vS; varying float vDist; varying vec2 vW;
+    void main() {
+      vec3 c = mix(texture2D(uPal, vec2(23.5 / 32.0, (uSeason + 0.5) / 4.0)).rgb, vec3(1.0), 0.18);
+      gl_FragColor = vec4(finish(wash(c, vW, length(fwidth(vW))), vS, vDist), 1.0);
+    }`;
 
   // ---------------------------------------------------------------- 木と家の点
   function points(X) {
@@ -404,6 +504,7 @@
         const r = hash(i, j), qx = px + (hash(i, j, 1) - 0.5) * S * 0.7, qz = pz + (hash(i, j, 2) - 0.5) * S * 0.7;
         const v0 = ((bz - cz) * (qx - cx) + (cx - bx) * (qz - cz)) / det, v1 = ((cz - az) * (qx - cx) + (ax - cx) * (qz - cz)) / det, v2 = 1 - v0 - v1;
         const h = v0 * aH[a] + v1 * aH[b] + v2 * aH[d];
+        if (lakeAt(qx, qz) > 0.3) continue;
         const town = townAt(qx, qz);
         let kind = -1;
         if (town >= 26 || (town >= 8 && r < (town - 8) / 18)) kind = K.house;
@@ -487,12 +588,17 @@
     const add = (o, ro) => { o.frustumCulled = false; o.renderOrder = ro; X.nat.add(o); return o; };
     const NAT = { S: S, px: [8, 46], km: 2.0 };
     add(new T.Points(pg, X.mat(VS_PT(X, NAT), FS_PT(X, NAT), PT_MAT(X))), 2);
+    // 湖は、岸の墨（1.4）→ 川の墨 → 川の水 → 湖の水（1.65）の順。川の口では川の水が岸の墨を消し、湖の中の川の線は湖の水が隠す
+    const lg = lakes(X, at);
+    hushCoast(X, at);
+    add(new T.Mesh(lg.shore, line(X, {}, 2.6)), 1.4);
+    add(new T.Mesh(lg.water, X.mat(VS_LK(X), FS_LK(X), { depthWrite: false, side: T.DoubleSide })), 1.65);
     // 川は同じ形を2回：墨の縁取り（太い）→ 水の色。uOut だけ材質ごとに別の値
     const rg = rivers(X, at);
     add(new T.Mesh(rg, line(X, {}, 1.6)), 1.5);
     add(new T.Mesh(rg, line(X, {}, 0)), 1.6);
     X.renderer.compile(X.scene, X.camera);
-    M.chokan = { points: pg.attributes.position.count, rivers: C.rivers.length, ms: Math.round(performance.now() - t0), at };
+    M.chokan = { points: pg.attributes.position.count, rivers: C.rivers.length, ms: Math.round(performance.now() - t0), at, lakeAt };
     // 県の中の地図が、同じ絵と同じ絵の具で描けるように
     M.draw = { VS_PT, FS_PT, PT_MAT, line, K, hash };
   }

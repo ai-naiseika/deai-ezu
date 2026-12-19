@@ -778,7 +778,7 @@
   #sugo .res.ok b { color: #2f7a4a; } #sugo .res.ng b { color: var(--shu); }
   #sugo .res .more { font-size: 13px; line-height: 1.7; margin: 4px 0 6px; }
   #sugo .res .cut { font-size: 12px; color: #6a6250; margin: 0 0 6px; }
-  /* 「つぎ」は窓の下に留める（説明が長い問いは、答えの札が窓より高くなり、「つぎ」が窓の下へ押し出された。375×667 で問いの1割 2026-11-22） */
+  /* 「つぎ」は窓の下に留める（説明が長い問いは、答えの札が窓より高くなり、「つぎ」が窓の下へ押し出された。360×640 で 3,767問のうち171問・844×390 で63問 2026-11-22） */
   #sugo .res .next { position: sticky; bottom: 0; box-shadow: 0 -10px 10px -4px rgba(250,244,226,.98); }
   #sugo details.src { font-size: 12px; color: #6a6250; margin: 0 0 6px; }
   #sugo details.src summary { cursor: pointer; padding: 8px 0; font-size: 13px; color: #2a5a8a; }
@@ -1197,7 +1197,7 @@
   <h4>出典</h4>
   <ul>
     <li>地形（標高）：地理院タイル（標高タイル（基盤地図情報数値標高モデル））を加工して作成（出典：<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener noreferrer">国土地理院</a>）</li>
-    <li>川・湖・鉄道・道路・地名（県の中）：<a href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank" rel="noopener noreferrer">国土地理院最適化ベクトルタイル</a>を加工して作成</li>
+    <li>川・湖・鉄道・道路・地名（県の中）と、全国の眺めの川と湖：<a href="https://github.com/gsi-cyberjapan/optimal_bvmap" target="_blank" rel="noopener noreferrer">国土地理院最適化ベクトルタイル</a>を加工して作成</li>
     <li>山の名と高さ：国土地理院「<a href="https://www.gsi.go.jp/KOKUJYOHO/MOUNTAIN/1003zan20260331.csv" target="_blank" rel="noopener noreferrer">日本の主な山岳標高（1003山）</a>」を加工して作成</li>
     <li>名所の町名と位置の確認：国土地理院の住所検索・逆ジオコーダ（地理院地図の検索機能）を使用</li>
     <li>新幹線と駅：「<a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html" target="_blank" rel="noopener noreferrer">国土数値情報（鉄道データ）</a>」（国土交通省・2025年度版）をもとに AI内製化工房 作成（CC BY 4.0）</li>
@@ -1284,6 +1284,7 @@
 <script src="日本.js"></script>
 <script src="森林.js"></script>
 <script src="鳥瞰.js"></script>
+<script src="湖.js"></script>
 <script src="map3d.js"></script>
 <script src="札.js"></script>
 <script src="見る物.js"></script>
