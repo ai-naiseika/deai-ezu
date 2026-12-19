@@ -125,6 +125,12 @@
   #o-splash span { font-size: clamp(14px, 3.6vw, 22px); color: #4a4334; }
   @keyframes o-splash { 0%, 55% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
   @media (prefers-reduced-motion: reduce) { #o-splash { animation-duration: 1.2s; } }
+  /* 地図を組み立てている間（boot＝はじめから付いていて、絵が出たら map3d.js が外す）：題字の幕を先に見せて待つ。
+     前は、まだ押せないボタンと「地図をひろげています…」だけを見せ、題字は地図ができてから出していた（安いスマホ・遅い回線で約7秒後。2026-12-19） */
+  body.boot #opening { display: block; }
+  body.boot #o-splash { display: flex; animation: none; background: #fbf6e8; pointer-events: auto; }
+  /* 待つ字は、題字と副題（高くても合わせて 361px・画面の真ん中）の下。横にしたスマホでは画面の下の端まで寄せる */
+  body.boot #wait { z-index: 31; top: min(max(78%, 50% + 205px), 100% - 12px); font-size: 15px; line-height: 1.4; font-weight: 400; }
   #o-regions { position: fixed; right: 40px; top: 50%; transform: translateY(-50%); width: 300px; box-sizing: border-box; max-height: calc(100vh - 40px); overflow-y: auto;
     background: rgba(250,244,226,.95); border: 1.6px solid var(--gold); box-shadow: 0 6px 16px rgba(60,40,10,.18); padding: 12px 14px 14px; }
   #o-regions p { margin: 0 0 6px; font-size: 15px; color: var(--shu); font-weight: 700; }
@@ -468,7 +474,7 @@
   #credits a { color: #3c5a8c; text-underline-offset: 3px; }
   #msg { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); background: #fbf6e8; border: 2px solid var(--shu);
     padding: 14px 18px; font-size: 16px; display: none; max-width: 70vw; }
-  #wait { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: 700;
+  #wait { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: 700; white-space: nowrap;
     animation: breathe 1.6s ease-in-out infinite; }
   @keyframes breathe { 50% { opacity: .35; } }
   /* 豆知識（豆知識.js）：地図の上の「？」の豆。まだ知らない豆は金でまたたき、開いた豆は紙の色。またたきは opacity と transform だけ */
@@ -1101,7 +1107,7 @@
   }
 </style>
 </head>
-<body class="ui-wait">
+<body class="ui-wait boot">
 <div id="sky"><div id="sun"></div><div id="moon"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div></div>
 <canvas id="gl"></canvas>
 <div id="lamp" aria-hidden="true"></div>
