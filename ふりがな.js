@@ -6,10 +6,12 @@ if(data)refill(String(p));});}
 function key(s){let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0;}
 return h.toString(36) + '.' + s.length.toString(36);}
 function entry(s,p){const k=key(s);if(bun&&bun.s[k])return[bun,bun.s[k]];const d=perP[p];return d&&d.s[k]?[d,d.s[k]]:null;}
-function plain(s,p,marks){const e=entry(s,p);const put=(o,n,r)=>{const m={start:o,r};for(let x=o;x<o + n;x++)marks[x]=m;};if(e){let at=0;for(const u of e[1].split(' ')){const i=u.indexOf('.'),o=at + parseInt(u.slice(0,i),36),t=e[0].w[parseInt(u.slice(i + 1),36)];if(!t)break;const sp=t.indexOf(' '),w=t.slice(0,sp),r=t.slice(sp + 1);at=o + w.length;if(s.substr(o,w.length)===w&&HIRA.test(r)&&!marks.slice(o,o + w.length).some(Boolean))put(o,w.length,r);}
-return;}
-const f=bun&&bun.f;if(!f)return;for(let i=0;i<s.length;){if(marks[i]||!KJ.test(s[i])){i++;continue;}
-let j=i;while(j<s.length&&!marks[j]&&KJ.test(s[j]))j++;for(let x=i;x<j;){let n=Math.min(j - x,8);while(n>=2&&!f[s.substr(x,n)])n--;if(n<2){x++;continue;}
+function plain(s,p,marks){const put=(o,n,r)=>{const m={start:o,r};for(let x=o;x<o + n;x++)marks[x]=m;};const baked=(b,e)=>{let at=b;for(const u of e[1].split(' ')){const i=u.indexOf('.'),o=at + parseInt(u.slice(0,i),36),t=e[0].w[parseInt(u.slice(i + 1),36)];if(!t)break;const sp=t.indexOf(' '),w=t.slice(0,sp),r=t.slice(sp + 1);at=o + w.length;if(s.substr(o,w.length)===w&&HIRA.test(r)&&!marks.slice(o,o + w.length).some(Boolean))put(o,w.length,r);}
+};const e=entry(s,p);if(e){baked(0,e);return;}
+const cut=[0];for(let i=0;i<s.length;i++)if(s[i]==='。')cut.push(i + 1);if(cut[cut.length - 1]!==s.length)cut.push(s.length);const done=new Array(s.length).fill(false);for(let a=0;a<cut.length - 1;){let b0=cut[a];while(s[b0]===' ')b0++;let z=a + 1,hit=null;for(;z<cut.length&&!hit;z++)hit=entry(s.slice(b0,cut[z]),p);if(!hit){a++;continue;}
+baked(b0,hit);done.fill(true,b0,cut[z - 1]);a=z - 1;}
+const f=bun&&bun.f;if(!f)return;for(let i=0;i<s.length;){if(marks[i]||done[i]||!KJ.test(s[i])){i++;continue;}
+let j=i;while(j<s.length&&!marks[j]&&!done[j]&&KJ.test(s[j]))j++;for(let x=i;x<j;){let n=Math.min(j - x,8);while(n>=2&&!f[s.substr(x,n)])n--;if(n<2){x++;continue;}
 put(x,n,f[s.substr(x,n)]);x +=n;}
 i=j;}
 }
