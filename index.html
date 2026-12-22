@@ -820,6 +820,8 @@
   #sugo-line .road { fill: none; stroke: var(--shu); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
   #sugo-line circle.ok { fill: var(--shu); stroke: #fffaf0; stroke-width: 2; }
   #sugo-line circle.ng { fill: #a49c8c; stroke: #fffaf0; stroke-width: 2; }
+  /* 通訳案内士コースの地図の印の問い：答えるまで地図の名前の札を隠す（札に答えが書いてある） */
+  body.sugo-pin #labels, body.sugo-pin #leaders, body.sugo-pin #isles, body.sugo-pin #ranks, body.sugo-pin #pins, body.sugo-pin #inlabels, body.sugo-pin #mame { visibility: hidden; }
   /* かたち当て（クイズ.js）：県の形だけ。北が上 */
   #quiz svg.shape { display: block; width: 100%; height: 150px; margin: 0 0 8px; background: #eaf2f6; border: 1px solid #c9d8e0; box-sizing: border-box; }
   #quiz svg.shape path { fill: #cfe3b0; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -834,7 +836,7 @@
   #quiz button.next, #quiz button.big, #quiz .row button, #quiz .log button { padding: 8px 12px; font-size: 15px; font-weight: 700; border: 1.4px solid var(--ink); background: #fffdf6; cursor: pointer; margin: 4px 0; }
   #quiz button.big { display: block; width: 100%; }
   /* ふりがな（ふりがな.js・2026-11-12）：読みは字の上に小さく。「ふりがな：なし」で消す */
-  ruby { ruby-align: center; }
+  ruby { ruby-align: center; white-space: nowrap; }  /* 長い語（伝統的建造物群保存地区）が行をまたぐと、Chrome は折れ目の字を枠の外に描いて消した（2026-12-22） */
   rt { font-size: .5em; font-weight: 400; letter-spacing: 0; line-height: 1; white-space: nowrap; }
   body.no-ruby rt { display: none; }
   .ruby-tg { font-size: 11px; font-weight: 400; padding: 1px 7px; border: 1px solid #b9ad8f; border-radius: 9px; background: #fffdf6; color: #6a6250; cursor: pointer; white-space: nowrap; }
@@ -870,6 +872,14 @@
   #hito p { margin: 4px 0 6px; font-size: 14px; line-height: 1.7; }
   #hito .foot { display: flex; gap: 4px 10px; flex-wrap: wrap; align-items: baseline; font-size: 12px; color: #6a6250; }
   #hito .foot a { color: #2a5a8a; }
+  /* 歴史帳のある名所：世界遺産・旧国名の1行と、たたんだ「歴史をたどる」。開いて背が伸びても画面に収め、中で巻く */
+  #hito { max-height: calc(100vh - 16px); overflow-y: auto; }
+  #hito p.tags { margin: 0 0 4px; font-size: 12px; line-height: 1.5; color: #6a6250; }
+  #hito details.hist { margin: 0 0 6px; }
+  #hito details.hist summary { cursor: pointer; font-size: 13px; color: #8a3a2a; padding: 2px 0; }
+  #hito details.hist ol { margin: 4px 0 4px; padding: 0; list-style: none; }
+  #hito details.hist li { font-size: 13px; line-height: 1.65; margin: 0 0 4px; }
+  #hito details.hist li b { margin-right: 6px; color: #8a3a2a; }
   #inlabels .tag.note { pointer-events: auto; cursor: pointer; }
   #inlabels .tag.note::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 3px; border-radius: 50%; background: var(--shu); vertical-align: middle; }
   #inlabels .tag.note.on { outline: 2px solid var(--shu); outline-offset: 2px; }
