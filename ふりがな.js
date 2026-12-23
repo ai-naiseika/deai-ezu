@@ -22,7 +22,9 @@ function parts(s,pref){index();const p=pref==null?'':String(pref),marks=new Arra
 };const v=byName[s];if(v){const hit=v.length===1?v[0]:v.find((x)=>x.ps.includes(p));if(hit)put(0,s,hit.rows);}else{const own=byPref[p]||{};for(const k of keysFor(p)){for(let i=s.indexOf(k);i>=0;i=s.indexOf(k,i + k.length)){const j=i + k.length;if(marks.slice(i,j).some(Boolean))continue;if((i>0&&KJ.test(s[i - 1]))||(j<s.length&&KJ.test(s[j])&&!SUF.includes(s[j])&&!END.includes(k[k.length - 1])))continue;put(i,k,own[k]);}
 }
 }
-plain(s,p,marks);const out=[];for(let i=0;i<s.length;){const m=marks[i];if(m&&m.start===i){let j=i;while(j<s.length&&marks[j]===m)j++;out.push([s.slice(i,j),m.r]);i=j;continue;}
+plain(s,p,marks);for(const g of s.matchAll(/（[ぁ-ゖー]+）/g)){for(let x=g.index - 1;x>=0&&KJ.test(s[x]);x--){const m=marks[x];if(m)for(let y=m.start;y<s.length&&marks[y]===m;y++)marks[y]=null;}
+}
+const out=[];for(let i=0;i<s.length;){const m=marks[i];if(m&&m.start===i){let j=i;while(j<s.length&&marks[j]===m)j++;out.push([s.slice(i,j),m.r]);i=j;continue;}
 let j=i;while(j<s.length&&!(marks[j]&&marks[j].start===j))j++;out.push([s.slice(i,j),null]);i=j;}
 return out;}
 function fill(el,s,pref){el.textContent='';if(!data){el.textContent=s;return;}
