@@ -81,7 +81,7 @@ wheel.textContent=FULL(one(left));setTimeout(tick,50 + 260*Math.min(1,t / Math.m
 function arrive(n){G.spinning=false;G.pref=n;G.step=0;G.B=bankOf(n);G.kinds=new Set();G.next=null;ask();}
 function byId(id){for(let k=0;k<4;k++){const q=G.B.find((x)=>x.id===id);if(q)return q;G.B=bankOf(G.pref);}
 return null;}
-const WANT=[['easy','mid'],['mid'],['hard']],ALT=[['hard'],['hard','easy'],['mid','easy']];function pickQ(step){const fresh=G.B.filter((q)=>!G.used.has(q.id));for(const lvs of[WANT[step],ALT[step]]){let c=fresh.filter((q)=>lvs.includes(q.lv)&&!G.kinds.has(q.kind));if(!c.length)c=fresh.filter((q)=>lvs.includes(q.lv));if(!c.length)continue;const kinds=[...new Set(c.map((q)=>q.kind))],low=Math.min(...kinds.map((k)=>G.kc[k]||0));const k=one(kinds.filter((x)=>(G.kc[x]||0)===low));return one(c.filter((q)=>q.kind===k));}
+const WANT=[['easy','mid'],['mid'],['hard']],ALT=[['hard'],['hard','easy'],['mid','easy']];function pickQ(step){const fresh=G.B.filter((q)=>!G.used.has(q.id));const pins=step===0&&G.course==='jnto'&&G.round%3===1?fresh.filter((q)=>q.kind==='地図の印'):[];if(pins.length)return one(pins);for(const lvs of[WANT[step],ALT[step]]){let c=fresh.filter((q)=>lvs.includes(q.lv)&&!G.kinds.has(q.kind));if(!c.length)c=fresh.filter((q)=>lvs.includes(q.lv));if(!c.length)continue;const kinds=[...new Set(c.map((q)=>q.kind))],low=Math.min(...kinds.map((k)=>G.kc[k]||0));const k=one(kinds.filter((x)=>(G.kc[x]||0)===low));return one(c.filter((q)=>q.kind===k));}
 return null;}
 function ask(){let q;if(G.remote){q=byId(G.rq.q);if(!q){errView({err:'old'});return;}
 G.bonus=!!G.rq.bonus;}else{q=G.next||pickQ(G.step);if(q){G.bonus=G.bonusLeft>0&&Math.random()<0.18;if(G.bonus)G.bonusLeft--;}
