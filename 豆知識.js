@@ -8,7 +8,7 @@ if(show){const full=B===hunt||(!(inside&&B.d.eki)&&(!window.FUDA||FUDA.show('豆
 }
 if(show&&(Math.abs(s.x - B.sx)>0.3||Math.abs(s.y - B.sy)>0.3)){B.sx=s.x;B.sy=s.y;B.el.style.transform=`translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px)`;}
 }
-if(!hintDone&&!opening&&count()===0&&beans.some((B)=>B.on)){hintDone=true;hint();}
+if(!hintDone&&!opening&&!(window.MIKU&&MIKU.on)&&!M.toMiku&&count()===0&&beans.some((B)=>B.on)){hintDone=true;hint();}
 });let hintDone=false;try{hintDone=!!sessionStorage.getItem(HINT);}catch(e){}
 function hint(){try{sessionStorage.setItem(HINT,'1');}catch(e){}
 toast(matchMedia('(pointer: coarse)').matches?'地図の光の粒は豆知識です。触れると「？」が出て、押すと開いて豆知識帳に記録されます'
